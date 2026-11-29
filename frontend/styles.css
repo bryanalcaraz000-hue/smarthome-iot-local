@@ -1,0 +1,243 @@
+:root {
+  --bg-main: #090d16;
+  --bg-gradient: radial-gradient(circle at top right, #172554 0%, #090d16 55%);
+  --card-bg: rgba(22, 31, 51, 0.88);
+  --card-border: rgba(148, 163, 184, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-hover: #22d3ee;
+  --accent-amber: #f59e0b;
+  --accent-amber-glow: rgba(245, 158, 11, 0.38);
+  --accent-emerald: #10b981;
+  --danger: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg-main);
+  background-image: var(--bg-gradient);
+  color: var(--text-primary);
+  margin: 0;
+  min-height: 100vh;
+  padding: 2rem 1.25rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Tarjetas base */
+.card {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+/* Pantalla de inicio de sesión */
+.login-card {
+  max-width: 390px;
+  margin: 14vh auto;
+  text-align: center;
+  padding: 2.25rem 1.75rem;
+  border-top: 3px solid var(--accent-cyan);
+}
+
+.login-card h2 {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  font-size: 1.45rem;
+  background: linear-gradient(90deg, #38bdf8, #fbbf24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #0b1120;
+  color: var(--text-primary);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+}
+
+/* Botones generales */
+button {
+  background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: none;
+  padding: 0.8rem 1.4rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent-cyan-hover), #0ea5e9);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(6, 182, 212, 0.35);
+}
+
+.login-card button {
+  width: 100%;
+}
+
+/* Contenedor principal */
+#dashboard {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--card-border);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+#status-badge {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.2);
+}
+
+/* Tarjetas de sensores */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1.25rem;
+}
+
+.metric {
+  font-size: 2.25rem;
+  font-weight: 800;
+  margin: 0.25rem 0 0;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+#door-val {
+  background: linear-gradient(90deg, #34d399, #22d3ee);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+#count-val {
+  background: linear-gradient(90deg, #fbbf24, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Botones de habitaciones */
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.room-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  padding: 1rem 1.2rem;
+  text-align: center;
+}
+
+.room-btn:hover:not(:disabled) {
+  background: #273549;
+  border-color: var(--accent-amber);
+  box-shadow: none;
+}
+
+/* Efecto de luz encendida (ámbar cálido) */
+.room-btn.active {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #090d16;
+  border-color: #fde68a;
+  box-shadow: 0 0 24px var(--accent-amber-glow);
+}
+
+.room-btn.active:hover {
+  background: linear-gradient(135deg, #fbbf24, #fcd34d);
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.55);
+}
+
+.room-btn.disabled {
+  background: rgba(30, 41, 59, 0.45);
+  color: #64748b;
+  border: 1px dashed #334155;
+  cursor: not-allowed;
+}
+
+/* Lista de historial */
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+ul li {
+  background: rgba(15, 23, 42, 0.75);
+  border-left: 3px solid var(--accent-cyan);
+  padding: 0.65rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}

@@ -1,0 +1,13 @@
+# Entorno Python y bases de datos locales
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+
+# Credenciales y configuración privada
+.env
+firmware/include/config.h
+
+# Compilación de PlatformIO
+firmware/.pio/
+

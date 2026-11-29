@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartHome IoT · Panel Privado</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="login-box" class="card login-card">
+    <h2>SmartHome · Acceso Privado</h2>
+    <input type="password" id="access-key" placeholder="Clave de acceso (iot2026)" />
+    <button onclick="iniciarSesion()">Entrar</button>
+    <p id="login-error" class="error"></p>
+  </div>
+
+  <main id="dashboard" class="hidden">
+    <header>
+      <h1>SmartHome · Núcleo IoT</h1>
+      <span id="status-badge">Conectado</span>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Temperatura Actual</h3>
+        <p class="metric" id="temp-val">-- °C</p>
+      </div>
+      <div class="card">
+        <h3>Puerta Principal</h3>
+        <p class="metric" id="door-val">Libre</p>
+      </div>
+      <div class="card">
+        <h3>Entradas Registradas</h3>
+        <p class="metric" id="count-val">0</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Control de Iluminación</h3>
+      <div class="rooms">
+        <button id="btn-room-1" class="room-btn" onclick="toggleHabitacion(1)">
+          Habitación 1 (Sala): APAGADA
+        </button>
+        <button class="room-btn disabled" disabled>Habitación 2 (Avance 2)</button>
+        <button class="room-btn disabled" disabled>Habitación 3 (Avance 2)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Historial Reciente</h3>
+      <ul id="history-list"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
