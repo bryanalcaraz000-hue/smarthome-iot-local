@@ -16,7 +16,7 @@
 
   <main id="dashboard" class="hidden">
     <header>
-      <h1>SmartHome · Núcleo IoT</h1>
+      <h1>SmartHome · Control e IA Local</h1>
       <span id="status-badge">Conectado</span>
     </header>
 
@@ -36,19 +36,43 @@
     </section>
 
     <section class="card">
-      <h3>Control de Iluminación</h3>
+      <div class="section-header">
+        <h3>Control de Iluminación (3 Habitaciones)</h3>
+        <button class="btn-off-all" onclick="apagarTodas()">Apagar Todas</button>
+      </div>
       <div class="rooms">
         <button id="btn-room-1" class="room-btn" onclick="toggleHabitacion(1)">
           Habitación 1 (Sala): APAGADA
         </button>
-        <button class="room-btn disabled" disabled>Habitación 2 (Avance 2)</button>
-        <button class="room-btn disabled" disabled>Habitación 3 (Avance 2)</button>
+        <button id="btn-room-2" class="room-btn" onclick="toggleHabitacion(2)">
+          Habitación 2 (Cocina): APAGADA
+        </button>
+        <button id="btn-room-3" class="room-btn" onclick="toggleHabitacion(3)">
+          Habitación 3 (Recámara): APAGADA
+        </button>
       </div>
     </section>
 
     <section class="card">
-      <h3>Historial Reciente</h3>
-      <ul id="history-list"></ul>
+      <h3>Asistente Local SmartHome (Ollama)</h3>
+      <div id="chat-box" class="chat-box">
+        <div class="msg bot">Hola. Puedo consultar la temperatura, puerta, conteo o encender/apagar las luces de la casa.</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Ej. ¿Cuál es la temperatura actual? o Enciende la cocina..." onkeydown="if(event.key==='Enter') enviarMensaje()" />
+        <button id="chat-send-btn" onclick="enviarMensaje()">Enviar</button>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <div class="card">
+        <h3>Eventos de Acceso</h3>
+        <ul id="history-list"></ul>
+      </div>
+      <div class="card">
+        <h3>Bitácora de Acciones y Seguridad</h3>
+        <ul id="actions-list"></ul>
+      </div>
     </section>
   </main>
 

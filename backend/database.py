@@ -46,11 +46,36 @@ def init_db():
                 estado INTEGER NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS registro_errores (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                modulo TEXT NOT NULL,
+                mensaje TEXT NOT NULL,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+
             INSERT OR IGNORE INTO dispositivos (id, nombre, estado) VALUES
                 (1, 'habitacion_1', 0),
                 (2, 'habitacion_2', 0),
                 (3, 'habitacion_3', 0);
         """)
+
+        # Actualiza la tabla historial_acciones si smarthome.db ya existía del Avance 1
+        for col_sql in (
+            "ALTER TABLE historial_acciones ADD COLUMN autorizado INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE historial_acciones ADD COLUMN latencia_ms REAL DEFAULT 0",
+        ):
+            try:
+                conn.execute(col_sql)
+            except sqlite3.OperationalError:
+                pass
+
+
+def log_error(modulo: str, mensaje: str):
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO registro_errores (modulo, mensaje) VALUES (?, ?)",
+            (modulo, mensaje),
+        )
 
 
 def insert_telemetry(temperatura_c: float, presencia: bool):
@@ -91,27 +116,58 @@ def set_room_state(room_id: int, estado: bool, canal: str = "web", latencia_ms: 
     return estado
 
 
-def get_dashboard_data() -> dict:
+def set_all_rooms_off(canal: str = "web", latencia_ms: float = 0.0):
     with get_connection() as conn:
-        ultima_lectura = conn.execute(
+        conn.execute("UPDATE dispositivos SET estado = 0")
+        conn.execute(
+            """INSERT INTO historial_acciones (canal, dispositivo, accion, estado_final, autorizado, latencia_ms)
+               VALUES (?, 'todas_las_luces', 'APAGAR_TODAS', 0, 1, ?)""",
+            (canal, latencia_ms),
+        )
+
+
+def log_rejected_action(canal: str, dispositivo: str, accion: str, latencia_ms: float = 0.0):
+    with get_connection() as conn:
+        conn.execute(
+            """INSERT INTO historial_acciones (canal, dispositivo, accion, estado_final, autorizado, latencia_ms)
+               VALUES (?, ?, ?, 0, 0, ?)""",
+            (canal, dispositivo, f"RECHAZADO: {accion}", latencia_ms),
+        )
+
+
+def get_latest_sensors() -> dict:
+    with get_connection() as conn:
+        lectura = conn.execute(
             "SELECT temperatura_c, presencia_puerta, timestamp FROM lecturas_sensores ORDER BY id DESC LIMIT 1"
         ).fetchone()
-        ultimo_evento = conn.execute(
+        evento = conn.execute(
             "SELECT COALESCE(MAX(conteo_total), 0) AS total FROM eventos_acceso"
         ).fetchone()
+    return {
+        "temperatura_c": lectura["temperatura_c"] if lectura else None,
+        "presencia_puerta": bool(lectura["presencia_puerta"]) if lectura else False,
+        "ultima_actualizacion": lectura["timestamp"] if lectura else None,
+        "conteo_entradas": evento["total"],
+    }
+
+
+def get_dashboard_data() -> dict:
+    sensores = get_latest_sensors()
+    with get_connection() as conn:
         eventos = conn.execute(
-            "SELECT tipo_evento, conteo_total, distancia_cm, timestamp FROM eventos_acceso ORDER BY id DESC LIMIT 8"
+            "SELECT tipo_evento, conteo_total, distancia_cm, timestamp FROM eventos_acceso ORDER BY id DESC LIMIT 6"
         ).fetchall()
         acciones = conn.execute(
-            "SELECT canal, dispositivo, accion, timestamp FROM historial_acciones ORDER BY id DESC LIMIT 8"
+            "SELECT canal, dispositivo, accion, autorizado, latencia_ms, timestamp FROM historial_acciones ORDER BY id DESC LIMIT 6"
+        ).fetchall()
+        errores = conn.execute(
+            "SELECT modulo, mensaje, timestamp FROM registro_errores ORDER BY id DESC LIMIT 4"
         ).fetchall()
 
     return {
-        "temperatura_c": ultima_lectura["temperatura_c"] if ultima_lectura else None,
-        "presencia_puerta": bool(ultima_lectura["presencia_puerta"]) if ultima_lectura else False,
-        "ultima_actualizacion": ultima_lectura["timestamp"] if ultima_lectura else None,
-        "conteo_entradas": ultimo_evento["total"],
+        **sensores,
         "dispositivos": get_rooms_state(),
         "eventos_recientes": [dict(e) for e in eventos],
         "acciones_recientes": [dict(a) for a in acciones],
+        "errores_recientes": [dict(err) for err in errores],
     }

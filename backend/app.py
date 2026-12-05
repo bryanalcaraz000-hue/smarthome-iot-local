@@ -8,6 +8,8 @@ from database import (
     init_db,
     insert_access_event,
     insert_telemetry,
+    log_error,
+    set_all_rooms_off,
     set_room_state,
 )
 
@@ -31,20 +33,30 @@ def index():
 # --- Endpoints para el ESP32 ---
 @app.route("/api/esp32/telemetry", methods=["POST"])
 def esp32_telemetry():
-    data = request.get_json(silent=True) or {}
-    temp = data.get("temperatura")
-    presencia = bool(data.get("presencia", False))
-    if temp is not None:
+    try:
+        data = request.get_json(silent=True) or {}
+        temp = data.get("temperatura")
+        presencia = bool(data.get("presencia", False))
+        if temp is None:
+            log_error("ESP32_DHT11", "Paquete de telemetría recibido sin temperatura")
+            return jsonify({"ok": False, "error": "Temperatura faltante"}), 400
         insert_telemetry(float(temp), presencia)
-    return jsonify({"ok": True})
+        return jsonify({"ok": True})
+    except Exception as exc:
+        log_error("API_TELEMETRY", str(exc))
+        return jsonify({"ok": False, "error": "Error interno"}), 500
 
 
 @app.route("/api/esp32/event", methods=["POST"])
 def esp32_event():
-    data = request.get_json(silent=True) or {}
-    distancia = float(data.get("distancia_cm", 0.0))
-    total = insert_access_event(distancia)
-    return jsonify({"ok": True, "conteo_total": total})
+    try:
+        data = request.get_json(silent=True) or {}
+        distancia = float(data.get("distancia_cm", 0.0))
+        total = insert_access_event(distancia)
+        return jsonify({"ok": True, "conteo_total": total})
+    except Exception as exc:
+        log_error("API_EVENT", str(exc))
+        return jsonify({"ok": False, "error": "Error registrando evento"}), 500
 
 
 @app.route("/api/esp32/state", methods=["GET"])
@@ -52,7 +64,7 @@ def esp32_state():
     return jsonify(get_rooms_state())
 
 
-# --- Endpoints privados para Interfaz Web ---
+# --- Endpoints privados para Interfaz Web y Asistente ---
 @app.route("/api/dashboard", methods=["GET"])
 def dashboard():
     if not is_authorized(request):
@@ -65,6 +77,7 @@ def toggle_room(room_id: int):
     if not is_authorized(request):
         return jsonify({"error": "No autorizado"}), 401
     if room_id not in (1, 2, 3):
+        log_error("CONTROL_LUCES", f"Intento de acceso a habitación inexistente: {room_id}")
         return jsonify({"error": "Habitación inválida"}), 400
 
     t0 = time.perf_counter()
@@ -73,6 +86,43 @@ def toggle_room(room_id: int):
     latencia_ms = round((time.perf_counter() - t0) * 1000, 2)
     set_room_state(room_id, nuevo_estado, canal="web", latencia_ms=latencia_ms)
     return jsonify({"ok": True, "habitacion": room_id, "estado": nuevo_estado})
+
+
+@app.route("/api/rooms/all/off", methods=["POST"])
+def turn_off_all():
+    if not is_authorized(request):
+        return jsonify({"error": "No autorizado"}), 401
+    t0 = time.perf_counter()
+    latencia_ms = round((time.perf_counter() - t0) * 1000, 2)
+    set_all_rooms_off(canal="web", latencia_ms=latencia_ms)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/chat", methods=["POST"])
+def chat_assistant():
+    if not is_authorized(request):
+        return jsonify({"error": "No autorizado"}), 401
+
+    data = request.get_json(silent=True) or {}
+    mensaje = (data.get("mensaje") or "").strip()
+    if not mensaje:
+        return jsonify({"error": "Mensaje vacío"}), 400
+
+    try:
+        from ollama_agent import procesar_mensaje_asistente
+        resultado = procesar_mensaje_asistente(mensaje, canal="web")
+        return jsonify(resultado)
+    except ImportError:
+        return jsonify({
+            "respuesta": "El módulo ollama_agent.py aún está pendiente de configurar.",
+            "latencia_ms": 0,
+        })
+    except Exception as exc:
+        log_error("OLLAMA_AGENT", str(exc))
+        return jsonify({
+            "respuesta": f"Error al consultar el asistente local: {exc}",
+            "latencia_ms": 0,
+        }), 500
 
 
 if __name__ == "__main__":

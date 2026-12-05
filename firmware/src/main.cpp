@@ -23,14 +23,29 @@ float medirDistanciaCm() {
   delayMicroseconds(10);
   digitalWrite(PIN_TRIG, LOW);
 
-  long duracion = pulseIn(PIN_ECHO, HIGH, 25000); // Timeout 25 ms (~4.3 m)
+  long duracion = pulseIn(PIN_ECHO, HIGH, 25000);
   if (duracion == 0) return -1.0;
   return (duracion * 0.0343) / 2.0;
 }
 
+void verificarWiFi() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[FALLO] Wi-Fi desconectado. Reintentando...");
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    unsigned long inicio = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - inicio < 5000) {
+      delay(250);
+    }
+  }
+}
+
 void enviarEventoEntrada(float distancia) {
+  verificarWiFi();
   if (WiFi.status() != WL_CONNECTED) return;
+
   HTTPClient http;
+  http.setTimeout(2000);
   http.begin(String(SERVER_URL) + "/api/esp32/event");
   http.addHeader("Content-Type", "application/json");
 
@@ -45,14 +60,17 @@ void enviarEventoEntrada(float distancia) {
 }
 
 void enviarTelemetria() {
+  verificarWiFi();
   if (WiFi.status() != WL_CONNECTED) return;
+
   float temp = dht.readTemperature();
   if (isnan(temp)) {
-    Serial.println("[DHT11] Error leyendo temperatura");
+    Serial.println("[FALLO DHT11] No se pudo leer la temperatura");
     return;
   }
 
   HTTPClient http;
+  http.setTimeout(2000);
   http.begin(String(SERVER_URL) + "/api/esp32/telemetry");
   http.addHeader("Content-Type", "application/json");
 
@@ -62,14 +80,18 @@ void enviarTelemetria() {
   String payload;
   serializeJson(doc, payload);
 
-  http.POST(payload);
-  Serial.printf("[TELEMETRIA] Temp: %.1f C | Presencia: %d\n", temp, puertaOcupada);
+  int code = http.POST(payload);
+  if (code <= 0) {
+    Serial.printf("[FALLO HTTP] Error enviando telemetría: %d\n", code);
+  }
   http.end();
 }
 
 void sincronizarActuadores() {
   if (WiFi.status() != WL_CONNECTED) return;
+
   HTTPClient http;
+  http.setTimeout(1500);
   http.begin(String(SERVER_URL) + "/api/esp32/state");
   int code = http.GET();
 
@@ -78,7 +100,12 @@ void sincronizarActuadores() {
     DeserializationError err = deserializeJson(doc, http.getString());
     if (!err) {
       bool hab1 = doc["habitacion_1"] | false;
+      bool hab2 = doc["habitacion_2"] | false;
+      bool hab3 = doc["habitacion_3"] | false;
+
       digitalWrite(PIN_ROOM1, hab1 ? HIGH : LOW);
+      digitalWrite(PIN_ROOM2, hab2 ? HIGH : LOW);
+      digitalWrite(PIN_ROOM3, hab3 ? HIGH : LOW);
     }
   }
   http.end();
@@ -88,8 +115,14 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
+
   pinMode(PIN_ROOM1, OUTPUT);
+  pinMode(PIN_ROOM2, OUTPUT);
+  pinMode(PIN_ROOM3, OUTPUT);
   digitalWrite(PIN_ROOM1, LOW);
+  digitalWrite(PIN_ROOM2, LOW);
+  digitalWrite(PIN_ROOM3, LOW);
+
   dht.begin();
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -125,8 +158,8 @@ void loop() {
     }
   }
 
-  // 2. Consultar estado de la luz cada 500 ms
-  if (ahora - ultimaConsultaEstado >= 500) {
+  // 2. Sincronizar las 3 habitaciones cada 300 ms
+  if (ahora - ultimaConsultaEstado >= 300) {
     ultimaConsultaEstado = ahora;
     sincronizarActuadores();
   }
@@ -137,5 +170,5 @@ void loop() {
     enviarTelemetria();
   }
 
-  delay(50);
+  delay(40);
 }
